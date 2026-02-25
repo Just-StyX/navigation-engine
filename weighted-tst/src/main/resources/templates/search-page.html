@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>TST Autocomplete</title>
+    <style>
+        .search-container { margin: 50px auto; width: 300px; position: relative; }
+        input { width: 100%; padding: 10px; box-sizing: border-box; }
+        #results {
+            border: 1px solid #ccc; position: absolute; width: 100%;
+            background: white; display: none; z-index: 100;
+        }
+        .item { padding: 10px; cursor: pointer; border-bottom: 1px solid #eee; }
+        .item:hover { background: #f0f0f0; }
+    </style>
+</head>
+<body>
+
+<div class="search-container">
+    <h2>Search Pro</h2>
+    <div style="display: flex;">
+        <input type="text" id="searchInput" placeholder="Search..." autocomplete="off">
+        <button id="searchButton" style="padding: 10px; margin-left: 5px;">Search</button>
+    </div>
+    <div id="results"></div>
+    <p><input type="checkbox" id="fuzzyToggle"> Enable Fuzzy (1 typo)</p>
+</div>
+
+<script>
+    const input = document.getElementById('searchInput');
+    const resultsDiv = document.getElementById('results');
+    const fuzzyToggle = document.getElementById('fuzzyToggle');
+    const searchButton = document.getElementById('searchButton');
+
+    let debounceTimer;
+    input.addEventListener('input', (e) => {
+        clearTimeout(debounceTimer);
+        const query = e.target.value;
+        debounceTimer = setTimeout(() => {
+            if (query.length < 2) {
+                resultsDiv.style.display = 'none';
+                return;
+            }
+            fetchSuggestions(query);
+        }, 300);
+    });
+
+    async function fetchSuggestions(query) {
+        const isFuzzy = fuzzyToggle.checked;
+        const response = await fetch(`/search/api/suggest?q=${encodeURIComponent(query)}&fuzzy=${isFuzzy}`);
+        const data = await response.json();
+
+        if (data.length > 0) {
+            // Updated mapping to show only the word but pass the URL to navigate
+            resultsDiv.innerHTML = data.map(item => `
+                <div class="item" onclick="navigate('${item.word.replace(/'/g, "\\'")}', '${item.url}')">
+                    <strong>${item.word}</strong>
+                </div>
+            `).join('');
+            resultsDiv.style.display = 'block';
+        } else {
+            resultsDiv.style.display = 'none';
+        }
+    }
+
+    // Handles clicking a suggestion
+    async function navigate(word, url) {
+        // Boost popularity asynchronously (don't wait for it to finish before moving)
+        fetch(`/search/api/boost?q=${encodeURIComponent(word)}`, { method: 'POST' });
+
+        if (url && url !== 'null' && url !== '') {
+            window.location.href = `/search/results?q=${encodeURIComponent(url)}`;
+        } else {
+            window.location.href = `/search/results?q=${encodeURIComponent(word)}`;
+        }
+    }
+
+    // Handles clicking the "Search" button
+    searchButton.onclick = function() {
+        const query = input.value;
+        if (query) {
+            fetch(`/search/api/boost?q=${encodeURIComponent(query)}`, { method: 'POST' });
+            window.location.href = `/search/results?q=${encodeURIComponent(query)}`;
+        }
+    };
+
+    // Close results when clicking outside
+    document.addEventListener('click', (e) => {
+        if (e.target !== input) resultsDiv.style.display = 'none';
+    });
+</script>
+
+
+</body>
+</html>

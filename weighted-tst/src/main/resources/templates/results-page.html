@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Search Results</title>
+    <style>
+        body { font-family: sans-serif; padding: 50px; line-height: 1.6; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .back-link { color: #007bff; text-decoration: none; display: block; margin-bottom: 20px; }
+        .result-box { border: 1px solid #eee; padding: 20px; border-radius: 8px; background: #f9f9f9; }
+        h1 { color: #333; }
+        span.query { color: #d9534f; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="/search" class="back-link">← Back to Search</a>
+
+    <div class="result-box">
+        <h1>Results for <span class="query" th:text="${query}">Query</span></h1>
+        <p>You have reached the dedicated results page for your search. In a production environment, this page would display detailed product listings, articles, or database records matching your query.</p>
+        <hr>
+        <p><em>Search Algorithm: Weighted TST with Popularity Boost</em></p>
+    </div>
+</div>
+
+</body>
+</html>
